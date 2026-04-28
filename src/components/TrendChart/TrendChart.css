@@ -45,6 +45,21 @@
 .chart-container {
   width: 100%;
   min-height: 400px;
+  height: 400px;
+}
+
+.chart-empty {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 400px;
+  background: #f8f9fa;
+  border-radius: 0.5rem;
+}
+
+.chart-empty p {
+  font-size: 1rem;
+  color: #999;
 }
 
 .custom-tooltip {
@@ -53,6 +68,7 @@
   border-radius: 0.5rem;
   padding: 0.75rem;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+  z-index: 1000;
 }
 
 .tooltip-time {
@@ -89,12 +105,28 @@
   color: #333;
 }
 
+@media (max-width: 1024px) {
+  .chart-container {
+    min-height: 350px;
+    height: 350px;
+  }
+
+  .chart-empty {
+    min-height: 350px;
+  }
+}
+
 @media (max-width: 768px) {
   .trend-chart {
     padding: 1rem;
   }
 
   .chart-container {
+    min-height: 300px;
+    height: 300px;
+  }
+
+  .chart-empty {
     min-height: 300px;
   }
 
@@ -105,5 +137,25 @@
   .toggle-button {
     padding: 0.375rem 0.75rem;
     font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 480px) {
+  .chart-container {
+    min-height: 250px;
+    height: 250px;
+  }
+
+  .chart-empty {
+    min-height: 250px;
+  }
+
+  .toggle-buttons {
+    gap: 0.25rem;
+  }
+
+  .toggle-button {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.7rem;
   }
 }
