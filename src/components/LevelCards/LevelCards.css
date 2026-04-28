@@ -1,0 +1,89 @@
+.level-cards {
+  padding: 1.5rem;
+  background: white;
+  border-radius: 1rem;
+  box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.section-title {
+  margin: 0 0 1.5rem 0;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1rem;
+}
+
+.level-card {
+  display: flex;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 1rem;
+  border-radius: 0.75rem;
+  border-left: 4px solid;
+  transition: all 0.3s ease;
+}
+
+.level-card:hover {
+  transform: translateX(4px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+}
+
+.level-badge {
+  padding: 0.5rem 0.875rem;
+  border-radius: 0.5rem;
+  color: white;
+  font-size: 1rem;
+  font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.level-info {
+  flex: 1;
+}
+
+.level-range {
+  margin-bottom: 0.5rem;
+}
+
+.range-label {
+  font-size: 0.75rem;
+  color: #666;
+  margin-right: 0.25rem;
+}
+
+.range-value {
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #333;
+}
+
+.level-description {
+  font-size: 0.8rem;
+  color: #555;
+  line-height: 1.5;
+}
+
+@media (max-width: 768px) {
+  .level-cards {
+    padding: 1rem;
+  }
+
+  .cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .level-card {
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .level-badge {
+    align-self: flex-start;
+  }
+}
