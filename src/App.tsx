@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import Header from '@/components/Header/Header'
 import Layout from '@/components/Layout/Layout'
 import AQIDisplay from '@/components/AQIDisplay/AQIDisplay'
@@ -9,61 +9,144 @@ import Loading from '@/components/common/Loading/Loading'
 import Error from '@/components/common/Error/Error'
 import { CITIES } from '@/constants'
 import { getCityData } from '@/services/mockData'
-import { LoadingStatus } from '@/types'
+import { useDebounce } from '@/utils'
+import { LoadingStatus, CityData } from '@/types'
 import './App.css'
+
+const DEBOUNCE_DELAY = 300
+const REQUEST_DELAY = 500
 
 function App() {
   const [selectedCity, setSelectedCity] = useState<string>('beijing')
   const [loadingStatus, setLoadingStatus] = useState<LoadingStatus>('idle')
   const [errorMessage, setErrorMessage] = useState<string>('')
+  const [retryCount, setRetryCount] = useState<number>(0)
+  const [cityData, setCityData] = useState<CityData | null>(null)
 
-  const loadCityData = useCallback((cityId: string) => {
-    setLoadingStatus('loading')
-    setErrorMessage('')
+  const requestTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const isMountedRef = useRef<boolean>(true)
+  const currentCityRef = useRef<string>(selectedCity)
 
-    setTimeout(() => {
-      try {
-        const data = getCityData(cityId)
-        if (data) {
-          setLoadingStatus('success')
-        } else {
-          setLoadingStatus('error')
-          setErrorMessage('未找到该城市数据')
-        }
-      } catch {
-        setLoadingStatus('error')
-        setErrorMessage('加载数据时发生错误')
-      }
-    }, 500)
+  const debouncedCity = useDebounce(selectedCity, DEBOUNCE_DELAY)
+
+  const clearRequestTimer = useCallback(() => {
+    if (requestTimerRef.current) {
+      clearTimeout(requestTimerRef.current)
+      requestTimerRef.current = null
+    }
   }, [])
 
-  useEffect(() => {
-    loadCityData(selectedCity)
-  }, [selectedCity, loadCityData])
+  const fetchCityData = useCallback((cityId: string, isRetry: boolean = false) => {
+    if (!isMountedRef.current) return
 
-  const handleCityChange = (cityId: string) => {
+    clearRequestTimer()
+
+    if (!isRetry) {
+      setLoadingStatus('loading')
+      setErrorMessage('')
+    }
+
+    currentCityRef.current = cityId
+
+    requestTimerRef.current = setTimeout(() => {
+      if (!isMountedRef.current) return
+
+      if (currentCityRef.current !== cityId) {
+        return
+      }
+
+      try {
+        const data = getCityData(cityId)
+
+        if (!isMountedRef.current) return
+
+        if (currentCityRef.current !== cityId) {
+          return
+        }
+
+        if (data) {
+          setCityData(data)
+          setLoadingStatus('success')
+          setRetryCount(0)
+        } else {
+          setLoadingStatus('error')
+          setErrorMessage(`未找到城市「${cityId}」的数据`)
+          setCityData(null)
+        }
+      } catch (error) {
+        if (!isMountedRef.current) return
+
+        setLoadingStatus('error')
+        setErrorMessage(
+          error instanceof Error
+            ? error.message
+            : '加载数据时发生未知错误'
+        )
+        setCityData(null)
+      }
+    }, REQUEST_DELAY)
+  }, [clearRequestTimer])
+
+  const handleCityChange = useCallback((cityId: string) => {
+    if (cityId === selectedCity) return
     setSelectedCity(cityId)
-  }
+    setRetryCount(0)
+  }, [selectedCity])
 
-  const handleRetry = () => {
-    loadCityData(selectedCity)
-  }
+  const handleRetry = useCallback(() => {
+    const newRetryCount = retryCount + 1
+    setRetryCount(newRetryCount)
+    fetchCityData(selectedCity, true)
+  }, [retryCount, selectedCity, fetchCityData])
 
-  const cityData = getCityData(selectedCity)
+  useEffect(() => {
+    isMountedRef.current = true
+
+    return () => {
+      isMountedRef.current = false
+      clearRequestTimer()
+    }
+  }, [clearRequestTimer])
+
+  useEffect(() => {
+    fetchCityData(debouncedCity)
+  }, [debouncedCity, fetchCityData])
 
   const renderContent = () => {
     if (loadingStatus === 'loading') {
-      return <Loading message="正在加载空气质量数据..." />
+      return (
+        <Loading
+          message={
+            retryCount > 0
+              ? `正在重试... (第 ${retryCount} 次)`
+              : '正在加载空气质量数据...'
+          }
+        />
+      )
     }
 
     if (loadingStatus === 'error') {
-      return <Error message={errorMessage || '加载失败'} onRetry={handleRetry} />
+      return (
+        <Error
+          message={errorMessage || '加载失败'}
+          onRetry={retryCount < 3 ? handleRetry : undefined}
+        />
+      )
     }
 
     if (!cityData) {
       return (
         <div className="empty-state">
           <p>暂无数据</p>
+          {retryCount < 3 && (
+            <button
+              type="button"
+              className="empty-retry-button"
+              onClick={handleRetry}
+            >
+              重新加载
+            </button>
+          )}
         </div>
       )
     }
@@ -94,7 +177,7 @@ function App() {
   }
 
   return (
-    <div className="app">
+    <div className={`app ${loadingStatus === 'loading' ? 'is-loading' : ''}`}>
       <Header
         cities={CITIES}
         selectedCity={selectedCity}
